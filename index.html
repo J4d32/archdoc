@@ -566,22 +566,49 @@
     reader.onload = function(ev) {
       const originalDataUrl = ev.target.result;
 
-      // Re-encode via canvas as PNG (lossless — best for floor plans and drawings)
+      // Resize and re-encode via canvas — keeps quality high but under Vercel 4.5MB limit
       const img = new Image();
       img.onload = function() {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0);
+        const MAX_PX = 2048; // Claude reads this well; above this hits size limits
+        let w = img.naturalWidth;
+        let h = img.naturalHeight;
 
-        const pngDataUrl = canvas.toDataURL('image/png');
-        uploadedImageBase64 = pngDataUrl.split(',')[1];
-        uploadedImageMediaType = 'image/png';
+        // Scale down if either dimension exceeds MAX_PX, preserving aspect ratio
+        if (w > MAX_PX || h > MAX_PX) {
+          if (w > h) { h = Math.round(h * MAX_PX / w); w = MAX_PX; }
+          else       { w = Math.round(w * MAX_PX / h); h = MAX_PX; }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        // Fill white first — required for JPEG (no transparency support)
+        // Without this, browsers silently fall back to PNG encoding
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+
+        // Verify it actually encoded as JPEG by checking the data URL prefix
+        const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+        if (!jpegDataUrl.startsWith('data:image/jpeg')) {
+          // Fallback: try again on a fresh canvas
+          const canvas2 = document.createElement('canvas');
+          canvas2.width = w; canvas2.height = h;
+          const ctx2 = canvas2.getContext('2d');
+          ctx2.fillStyle = '#ffffff';
+          ctx2.fillRect(0, 0, w, h);
+          ctx2.drawImage(img, 0, 0, w, h);
+          const fallback = canvas2.toDataURL('image/jpeg', 0.92);
+          uploadedImageBase64 = fallback.split(',')[1];
+        } else {
+          uploadedImageBase64 = jpegDataUrl.split(',')[1];
+        }
+        uploadedImageMediaType = 'image/jpeg';
 
         const zone = document.getElementById('upload-zone');
         zone.classList.add('has-image');
-        zone.innerHTML = `<img src="${pngDataUrl}" alt="Uploaded reference"/>`;
+        zone.innerHTML = `<img src="${jpegDataUrl}" alt="Uploaded reference"/>`;
       };
       img.src = originalDataUrl;
     };

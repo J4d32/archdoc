@@ -43,10 +43,21 @@ Return ONLY valid JSON — no markdown, no explanation. Format:
 
 Include 6-7 categories covering: Site & Survey, Architectural Drawings, Structural, Services (MEP), Specifications, Regulatory/Planning, Landscape, and any project-specific categories. Each category should have 4-6 items. Keep notes concise (under 12 words each). Tailor items to the specific project described.`;
 
+  // Detect actual image format from the first bytes of the base64 data
+  // This is the ground truth — overrides whatever the client claims
+  function detectMediaType(base64) {
+    const bytes = Buffer.from(base64.slice(0, 16), 'base64');
+    if (bytes[0] === 0xFF && bytes[1] === 0xD8) return 'image/jpeg';
+    if (bytes[0] === 0x89 && bytes[1] === 0x50) return 'image/png';
+    if (bytes[0] === 0x47 && bytes[1] === 0x49) return 'image/gif';
+    if (bytes[0] === 0x52 && bytes[4] === 0x57) return 'image/webp';
+    return 'image/jpeg'; // safe default
+  }
+
   // Build the message content (text only, or text + image)
   const userContent = imageBase64
     ? [
-        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: imageBase64 } },
+        { type: "image", source: { type: "base64", media_type: detectMediaType(imageBase64), data: imageBase64 } },
         { type: "text", text: `Design brief:\n${brief}` }
       ]
     : [{ type: "text", text: `Design brief:\n${brief}` }];
