@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ArchDoc — Construction Document Checklist</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --ink: #1a1a18;
+      --paper: #f5f2eb;
+      --cream: #ede9de;
+      --ruled: #d4cfc2;
+      --accent: #b85c2a;
+      --accent-light: #e8cbbf;
+      --blue: #2a4b8c;
+      --green: #2a6b3a;
+      --faded: #8a8678;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      min-height: 100vh;
+    }
+
+    /* Ruled paper background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        transparent,
+        transparent 27px,
+        var(--ruled) 27px,
+        var(--ruled) 28px
+      );
+      opacity: 0.35;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      margin-bottom: 48px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    header h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 36px;
+      letter-spacing: -0.5px;
+      color: var(--ink);
+    }
+
+    header span {
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--faded);
+    }
+
+    /* Step indicator */
+    .steps {
+      display: flex;
+      gap: 0;
+      margin-bottom: 40px;
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px 8px 0;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--faded);
+      cursor: default;
+    }
+
+    .step.active { color: var(--accent); }
+    .step.done { color: var(--green); }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border: 1.5px solid currentColor;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .step-arrow {
+      color: var(--ruled);
+      margin-right: 8px;
+      font-size: 16px;
+    }
+
+    /* Sections */
+    .section {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .section.visible { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Section labels */
+    .label {
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--faded);
+      margin-bottom: 8px;
+    }
+
+    /* Brief textarea */
+    .brief-wrap {
+      position: relative;
+      margin-bottom: 24px;
+    }
+
+    .brief-area {
+      width: 100%;
+      min-height: 220px;
+      background: transparent;
+      border: none;
+      border-top: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--ink);
+      padding: 16px 0;
+      font-family: 'DM Serif Display', serif;
+      font-size: 20px;
+      line-height: 28px;
+      color: var(--ink);
+      resize: none;
+      outline: none;
+    }
+
+    .brief-area::placeholder {
+      color: var(--ruled);
+      font-style: italic;
+    }
+
+    /* Image upload */
+    .upload-zone {
+      border: 1.5px dashed var(--ruled);
+      padding: 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 32px;
+      background: transparent;
+    }
+
+    .upload-zone:hover {
+      border-color: var(--accent);
+      background: var(--accent-light);
+    }
+
+    .upload-zone.has-image {
+      padding: 0;
+      border-style: solid;
+      border-color: var(--ink);
+      overflow: hidden;
+    }
+
+    .upload-zone img {
+      width: 100%;
+      max-height: 320px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .upload-hint {
+      color: var(--faded);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .upload-hint strong {
+      display: block;
+      font-size: 13px;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    #file-input { display: none; }
+
+    /* API Key field */
+    .api-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+      padding: 12px 0;
+      border-top: 1px solid var(--ruled);
+    }
+
+    .api-row label {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: var(--faded);
+    }
+
+    .api-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--ruled);
+      padding: 4px 0;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .api-input:focus { border-bottom-color: var(--ink); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 28px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: 1.5px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      transition: all 0.15s;
+    }
+
+    .btn:hover { background: var(--accent); border-color: var(--accent); }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink);
+    }
+
+    .btn-ghost:hover { background: var(--ink); color: var(--paper); }
+
+    /* Loading state */
+    .loading-bar {
+      display: none;
+      margin: 24px 0;
+    }
+
+    .loading-bar.visible { display: block; }
+
+    .loading-bar-inner {
+      height: 2px;
+      background: var(--accent);
+      animation: loadPulse 1.5s ease-in-out infinite;
+      transform-origin: left;
+    }
+
+    @keyframes loadPulse {
+      0% { width: 0%; opacity: 1; }
+      60% { width: 85%; opacity: 1; }
+      100% { width: 100%; opacity: 0; }
+    }
+
+    .loading-text {
+      font-size: 11px;
+      color: var(--faded);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-top: 8px;
+    }
+
+    /* Checklist */
+    .checklist-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .checklist-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 28px;
+    }
+
+    .progress-text {
+      font-size: 11px;
+      color: var(--faded);
+      letter-spacing: 0.1em;
+    }
+
+    .progress-bar {
+      height: 3px;
+      background: var(--ruled);
+      margin-bottom: 32px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--green);
+      transition: width 0.4s ease;
+    }
+
+    /* Category groups */
+    .category {
+      margin-bottom: 32px;
+    }
+
+    .category-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--ruled);
+    }
+
+    .category-name {
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .category-count {
+      font-size: 11px;
+      color: var(--faded);
+      margin-left: auto;
+    }
+
+    /* Check items */
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(212, 207, 194, 0.5);
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    .check-item:hover { background: var(--cream); margin: 0 -8px; padding: 10px 8px; }
+
+    .check-item.checked .item-label {
+      text-decoration: line-through;
+      color: var(--faded);
+    }
+
+    .checkbox {
+      width: 18px;
+      height: 18px;
+      border: 1.5px solid var(--ruled);
+      flex-shrink: 0;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+
+    .check-item.checked .checkbox {
+      background: var(--green);
+      border-color: var(--green);
+      color: white;
+    }
+
+    .checkbox svg { display: none; }
+    .check-item.checked .checkbox svg { display: block; }
+
+    .item-label {
+      flex: 1;
+      line-height: 1.5;
+      font-size: 13px;
+    }
+
+    .item-note {
+      font-size: 11px;
+      color: var(--faded);
+      margin-top: 2px;
+    }
+
+    .priority {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      padding: 2px 6px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .priority.high { color: var(--accent); border: 1px solid var(--accent-light); }
+    .priority.medium { color: var(--blue); border: 1px solid #c4d0e8; }
+
+    /* Actions row */
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* Error */
+    .error-box {
+      border: 1px solid var(--accent);
+      padding: 12px 16px;
+      background: var(--accent-light);
+      font-size: 12px;
+      color: var(--accent);
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .error-box.visible { display: block; }
+
+    /* Brief summary card */
+    .brief-card {
+      background: var(--cream);
+      border-left: 3px solid var(--accent);
+      padding: 16px 20px;
+      margin-bottom: 32px;
+      font-family: 'DM Serif Display', serif;
+      font-size: 17px;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .brief-card-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--faded);
+      margin-bottom: 6px;
+    }
+
+    /* Export button */
+    @media print {
+      .no-print { display: none !important; }
+      body::before { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <h1>ArchDoc</h1>
+    <span>Construction Document Checklist Generator</span>
+  </header>
+
+  <!-- Step Indicator -->
+  <div class="steps no-print">
+    <div class="step active" id="step-1">
+      <div class="step-num">1</div> Design Brief
+    </div>
+    <div class="step-arrow">›</div>
+    <div class="step" id="step-2">
+      <div class="step-num">2</div> Generate
+    </div>
+    <div class="step-arrow">›</div>
+    <div class="step" id="step-3">
+      <div class="step-num">3</div> Checklist
+    </div>
+  </div>
+
+  <!-- SECTION 1: Brief Input -->
+  <div class="section visible" id="section-input">
+
+    <div class="label">Project Design Brief</div>
+    <div class="brief-wrap">
+      <textarea
+        class="brief-area"
+        id="brief-input"
+        placeholder="Describe your project... e.g. A 3-storey residential home in a coastal area with open plan living, 4 bedrooms, sustainable materials, large glazing to the ocean side..."
+        rows="8"
+      ></textarea>
+    </div>
+
+    <div class="label" style="margin-bottom: 8px;">Reference Image <span style="font-size:10px;opacity:0.5">(optional)</span></div>
+    <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+      <div class="upload-hint">
+        <strong>+ Add floor plan, sketch, or reference photo</strong>
+        Click to upload · PNG, JPG, WEBP
+      </div>
+    </div>
+    <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp" />
+
+    <div class="error-box" id="error-box"></div>
+
+    <button class="btn" id="generate-btn" onclick="generateChecklist()">
+      Generate Checklist →
+    </button>
+
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-bar" id="loading-bar">
+    <div class="loading-bar-inner"></div>
+    <div class="loading-text">Analysing brief and generating checklist...</div>
+  </div>
+
+  <!-- SECTION 2: Checklist -->
+  <div class="section" id="section-checklist">
+
+    <div class="brief-card" id="brief-display"></div>
+
+    <div class="checklist-header">
+      <div class="checklist-title">Construction Documents</div>
+      <div class="progress-text" id="progress-text">0 / 0 complete</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+
+    <div id="checklist-body"></div>
+
+    <div class="actions no-print">
+      <button class="btn btn-ghost" onclick="resetApp()">← New Project</button>
+      <button class="btn" onclick="window.print()">Print / Export PDF</button>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+  // --- Image handling ---
+  let uploadedImageBase64 = null;
+
+  document.getElementById('file-input').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      uploadedImageBase64 = ev.target.result.split(',')[1]; // strip data: prefix
+      const zone = document.getElementById('upload-zone');
+      zone.classList.add('has-image');
+      zone.innerHTML = `<img src="${ev.target.result}" alt="Uploaded reference"/>`;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // --- Step helpers ---
+  function setStep(n) {
+    document.querySelectorAll('.step').forEach((s, i) => {
+      s.classList.remove('active', 'done');
+      if (i + 1 < n) s.classList.add('done');
+      if (i + 1 === n) s.classList.add('active');
+    });
+  }
+
+  function showSection(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+    document.getElementById(id).classList.add('visible');
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('error-box');
+    box.textContent = msg;
+    box.classList.add('visible');
+  }
+
+  function hideError() {
+    document.getElementById('error-box').classList.remove('visible');
+  }
+
+  // --- Generate checklist ---
+  async function generateChecklist() {
+    const brief = document.getElementById('brief-input').value.trim();
+    hideError();
+
+    if (!brief) { showError('Please write a design brief first.'); return; }
+
+    // UI: loading
+    document.getElementById('generate-btn').disabled = true;
+    document.getElementById('loading-bar').classList.add('visible');
+    setStep(2);
+
+    try {
+      const checklist = await callClaudeAPI(brief);
+      renderChecklist(brief, checklist);
+      document.getElementById('loading-bar').classList.remove('visible');
+      showSection('section-checklist');
+      setStep(3);
+    } catch (err) {
+      document.getElementById('loading-bar').classList.remove('visible');
+      document.getElementById('generate-btn').disabled = false;
+      setStep(1);
+      showError('Error: ' + err.message);
+    }
+  }
+
+  // --- Call our own backend (which holds the secret API key) ---
+  async function callClaudeAPI(brief) {
+    const response = await fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        brief: brief,
+        imageBase64: uploadedImageBase64 || null
+      })
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || `Server error ${response.status}`);
+    }
+
+    return await response.json();
+  }
+
+  // --- Render checklist ---
+  let checkState = {};
+
+  function renderChecklist(brief, data) {
+    checkState = {};
+
+    // Brief card
+    document.getElementById('brief-display').innerHTML =
+      `<div class="brief-card-label">Project Brief · ${data.projectType}</div>${brief}`;
+
+    const body = document.getElementById('checklist-body');
+    body.innerHTML = '';
+
+    let totalItems = 0;
+
+    data.categories.forEach((cat, ci) => {
+      const catDiv = document.createElement('div');
+      catDiv.className = 'category';
+
+      catDiv.innerHTML = `
+        <div class="category-header">
+          <div class="category-name">${cat.name}</div>
+          <div class="category-count">${cat.items.length} items</div>
+        </div>
+      `;
+
+      cat.items.forEach((item, ii) => {
+        const key = `${ci}-${ii}`;
+        checkState[key] = false;
+        totalItems++;
+
+        const div = document.createElement('div');
+        div.className = 'check-item';
+        div.dataset.key = key;
+        div.innerHTML = `
+          <div class="checkbox">
+            <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+              <path d="M1 4L3.5 6.5L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div style="flex:1">
+            <div class="item-label">${item.label}</div>
+            ${item.note ? `<div class="item-note">${item.note}</div>` : ''}
+          </div>
+          ${item.priority !== 'low' ? `<div class="priority ${item.priority}">${item.priority}</div>` : ''}
+        `;
+        div.addEventListener('click', () => toggleItem(key, div, totalItems));
+        catDiv.appendChild(div);
+      });
+
+      body.appendChild(catDiv);
+    });
+
+    updateProgress(totalItems);
+  }
+
+  function toggleItem(key, div, total) {
+    checkState[key] = !checkState[key];
+    div.classList.toggle('checked', checkState[key]);
+    updateProgress(total);
+  }
+
+  function updateProgress(total) {
+    const done = Object.values(checkState).filter(Boolean).length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    document.getElementById('progress-text').textContent = `${done} / ${total} complete`;
+    document.getElementById('progress-fill').style.width = pct + '%';
+  }
+
+  // --- Reset ---
+  function resetApp() {
+    document.getElementById('brief-input').value = '';
+    document.getElementById('upload-zone').classList.remove('has-image');
+    document.getElementById('upload-zone').innerHTML = `
+      <div class="upload-hint">
+        <strong>+ Add floor plan, sketch, or reference photo</strong>
+        Click to upload · PNG, JPG, WEBP
+      </div>`;
+    uploadedImageBase64 = null;
+    document.getElementById('file-input').value = '';
+    document.getElementById('generate-btn').disabled = false;
+    hideError();
+    showSection('section-input');
+    setStep(1);
+  }
+</script>
+</body>
+</html>
