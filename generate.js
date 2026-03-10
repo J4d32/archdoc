@@ -46,7 +46,7 @@ Include 6-7 categories covering: Site & Survey, Architectural Drawings, Structur
   // Build the message content (text only, or text + image)
   const userContent = imageBase64
     ? [
-        { type: "image", source: { type: "base64", media_type: imageMediaType || "image/png", data: imageBase64 } },
+        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: imageBase64 } },
         { type: "text", text: `Design brief:\n${brief}` }
       ]
     : [{ type: "text", text: `Design brief:\n${brief}` }];
