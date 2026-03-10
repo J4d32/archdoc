@@ -556,16 +556,34 @@
 <script>
   // --- Image handling ---
   let uploadedImageBase64 = null;
+  let uploadedImageMediaType = null;
 
   document.getElementById('file-input').addEventListener('change', function(e) {
     const file = e.target.files[0];
     if (!file) return;
+
     const reader = new FileReader();
     reader.onload = function(ev) {
-      uploadedImageBase64 = ev.target.result.split(',')[1]; // strip data: prefix
-      const zone = document.getElementById('upload-zone');
-      zone.classList.add('has-image');
-      zone.innerHTML = `<img src="${ev.target.result}" alt="Uploaded reference"/>`;
+      const originalDataUrl = ev.target.result;
+
+      // Re-encode via canvas as PNG (lossless — best for floor plans and drawings)
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+
+        const pngDataUrl = canvas.toDataURL('image/png');
+        uploadedImageBase64 = pngDataUrl.split(',')[1];
+        uploadedImageMediaType = 'image/png';
+
+        const zone = document.getElementById('upload-zone');
+        zone.classList.add('has-image');
+        zone.innerHTML = `<img src="${pngDataUrl}" alt="Uploaded reference"/>`;
+      };
+      img.src = originalDataUrl;
     };
     reader.readAsDataURL(file);
   });
@@ -627,7 +645,8 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         brief: brief,
-        imageBase64: uploadedImageBase64 || null
+        imageBase64: uploadedImageBase64 || null,
+        imageMediaType: uploadedImageMediaType || null
       })
     });
 
@@ -718,6 +737,7 @@
         Click to upload · PNG, JPG, WEBP
       </div>`;
     uploadedImageBase64 = null;
+    uploadedImageMediaType = null;
     document.getElementById('file-input').value = '';
     document.getElementById('generate-btn').disabled = false;
     hideError();
